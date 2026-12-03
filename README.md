@@ -215,6 +215,14 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
 
 ## Cambios importantes
 
+### 2026-12-03
+
+- Auto-merge de Dependabot siempre activo: se ha habilitado en el repositorio el
+  ajuste `allow_auto_merge`, de modo que `.github/workflows/auto-merge.yml` puede
+  usar el auto-merge de GitHub (`gh pr merge --auto --squash`) para fusionar los
+  PR de Dependabot automáticamente cuando pasan CI, con la espera a CI y fusión
+  directa como respaldo.
+
 ### 2026-11-16
 
 - Las actualizaciones de Dependabot se agrupan en un único PR por ecosistema
