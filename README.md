@@ -215,6 +215,15 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
 
 ## Cambios importantes
 
+### 2026-12-06
+
+- Fuentes de X (midudev, DotCSV y LLM Master): se sustituyen las instancias de Nitter
+  caídas (`nitter.ip6arpa.uk`, `nitter.mie.foundation`, `nitter.jaydenha.uk`) por
+  `nitter.kareem.one` como principal y `nitter.netbub.com` como espejo, tanto en
+  `src/config/feeds.js` como en los rewrites de `vercel.json`. Se verifica que el RSS
+  responde y que los enlaces de los tweets se reconstruyen sobre `x.com/<usuario>/status/<id>`
+  y abren correctamente.
+
 ### 2026-12-03
 
 - Auto-merge de Dependabot siempre activo: se ha habilitado en el repositorio el

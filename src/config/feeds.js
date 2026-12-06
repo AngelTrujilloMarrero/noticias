@@ -27,9 +27,7 @@
  * una instancia de Nitter en lugar del tweet.
  */
 const X_INSTANCES = [
-  'https://nitter.ip6arpa.uk',
-  'https://nitter.mie.foundation',
-  'https://nitter.jaydenha.uk',
+  'https://nitter.kareem.one',
   'https://nitter.netbub.com',
 ];
 

@@ -44,7 +44,7 @@ describe('fetchFeedXml', () => {
   });
 
   it('descarta las respuestas que no son un feed', async () => {
-    const download = async (url) => (url.includes('ip6arpa') ? '<html>bot</html>' : RSS);
+    const download = async (url) => (url.includes('kareem.one') ? '<html>bot</html>' : RSS);
 
     const feed = resolveFeedRequest('/feed/midudev').feed;
     assert.equal(await fetchFeedXml(feed, { fetchText: download }), RSS);
@@ -58,9 +58,9 @@ describe('fetchFeedXml', () => {
     };
 
     const feed = resolveFeedRequest('/feed/midudev').feed;
-    await fetchFeedXml(feed, { index: 2, fetchText: download });
+    await fetchFeedXml(feed, { index: 1, fetchText: download });
 
     assert.equal(calls.length, 1);
-    assert.match(calls[0], /jaydenha/);
+    assert.match(calls[0], /nitter\.netbub\.com/);
   });
 });
