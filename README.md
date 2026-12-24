@@ -199,9 +199,11 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
   `main`. Todas las actualizaciones de cada ecosistema se agrupan en un único PR
   (uno de npm y otro de GitHub Actions), con horarios separados para que un solo
   merge compile y despliegue en Vercel cada vez.
-- `.github/workflows/auto-merge.yml` fusiona automáticamente los PR de Dependabot.
-  Intenta activar el auto-merge de GitHub y, si `main` no tiene reglas de protección,
-  espera a que pase CI y hace la fusión directa con `gh pr merge --squash`.
+- `.github/workflows/auto-merge.yml` fusiona automáticamente los PR de Dependabot
+  cuando termina correctamente el flujo de CI (`workflow_run`). Localiza el PR abierto
+  cuyo commit y rama coinciden con los de CI, intenta activar el auto-merge de GitHub
+  y, si `main` no tiene reglas de protección, espera a que pase CI y hace la fusión
+  directa con `gh pr merge --squash`.
 - `.github/workflows/update-node.yml` se ejecuta a diario a las 03:00 UTC (madrugada
   en España). Consulta la última versión LTS de Node.js y, si hay una versión mayor
   nueva, actualiza `.nvmrc`, `package.json`, `package-lock.json` y el README y sube
@@ -214,6 +216,16 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
   de Node valida con `npm run check` antes de publicar.
 
 ## Cambios importantes
+
+### 2026-12-24
+
+- Restaurado el despliegue automático de actualizaciones en Vercel: GitHub activó una
+  política por defecto que bloquea `pull_request_target` en repositorios públicos, de
+  modo que `.github/workflows/auto-merge.yml` fallaba al arrancar (`startup_failure`)
+  desde el 3 de diciembre y ningún PR de Dependabot llegaba a `main` (último despliegue:
+  6 de diciembre). El flujo pasa a dispararse con `workflow_run` al terminar CI, usa el
+  workflow de `main` con token de escritura y comprueba el autor, la rama y el SHA del
+  PR antes de fusionarlo, sin requerir excepciones en la política de Actions.
 
 ### 2026-12-06
 

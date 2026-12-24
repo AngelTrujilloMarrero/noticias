@@ -1,25 +1,53 @@
 name: Dependabot auto-merge
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
 
 permissions:
-  pull-requests: write
   contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependabot-auto-merge
+  cancel-in-progress: false
 
 jobs:
   dependabot:
+    name: Fusionar PR de Dependabot tras CI
     runs-on: ubuntu-latest
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    # GitHub restringe `pull_request_target` en repositorios públicos por defecto.
+    # `workflow_run` ejecuta este workflow desde main con token de escritura y sin
+    # necesidad de excepciones en la política de Actions.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     steps:
-      - name: Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@v3
-        with:
-          github-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Localizar el PR abierto de Dependabot
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          url=$(gh pr list --base main --state open --limit 100 \
+            --json url,headRefName,headRefOid,author \
+            | jq -r --arg branch "$HEAD_BRANCH" --arg sha "$HEAD_SHA" \
+              '[.[] | select(.headRefName == $branch and .headRefOid == $sha
+                and (.author.login == "app/dependabot" or .author.login == "dependabot[bot]"))
+                | .url] | first // empty')
+          if [ -z "$url" ]; then
+            echo "No hay PR abierto de Dependabot para $HEAD_BRANCH en $HEAD_SHA; no se fusiona."
+            exit 0
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: Enable auto-merge for Dependabot PRs
+      - name: Fusionar PR de Dependabot
+        if: steps.pr.outputs.url != ''
+        env:
+          PR_URL: ${{ steps.pr.outputs.url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Con reglas de protección en main, GitHub espera a los checks.
           if gh pr merge --auto --squash --delete-branch "$PR_URL"; then
@@ -49,6 +77,3 @@ jobs:
           fi
 
           gh pr merge --squash --delete-branch "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
