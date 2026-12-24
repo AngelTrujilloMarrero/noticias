@@ -31,7 +31,7 @@ jobs:
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          url=$(gh pr list --base main --state open --limit 100 \
+          url=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --state open --limit 100 \
             --json url,headRefName,headRefOid,author \
             | jq -r --arg branch "$HEAD_BRANCH" --arg sha "$HEAD_SHA" \
               '[.[] | select(.headRefName == $branch and .headRefOid == $sha
@@ -50,14 +50,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Con reglas de protección en main, GitHub espera a los checks.
-          if gh pr merge --auto --squash --delete-branch "$PR_URL"; then
+          if gh pr merge --repo "$GITHUB_REPOSITORY" --auto --squash --delete-branch "$PR_URL"; then
             exit 0
           fi
 
           # Sin reglas de protección, esperamos a que pase CI antes de fusionar.
           listo=0
           for _ in $(seq 1 40); do
-            estados=$(gh pr checks "$PR_URL" --json state,workflow \
+            estados=$(gh pr checks --repo "$GITHUB_REPOSITORY" "$PR_URL" --json state,workflow \
               --jq '[.[] | select(.workflow == "CI") | .state] | join(",")' 2>/dev/null || true)
             case "$estados" in
               *FAILURE*|*CANCELLED*|*TIMED_OUT*|*ACTION_REQUIRED*|*STARTUP_FAILURE*)
@@ -76,4 +76,4 @@ jobs:
             exit 1
           fi
 
-          gh pr merge --squash --delete-branch "$PR_URL"
+          gh pr merge --repo "$GITHUB_REPOSITORY" --squash --delete-branch "$PR_URL"
