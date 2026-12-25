@@ -30,8 +30,8 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "linkedom": "^0.18.15",
-    "vite": "^8.4.4"
+    "vite": "^8.4.5"
   }
 }
