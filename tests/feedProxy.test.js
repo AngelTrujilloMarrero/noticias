@@ -18,6 +18,14 @@ describe('resolveFeedRequest', () => {
     assert.match(request.urls[1], /\/midudev\/rss$/);
   });
 
+  it('resuelve las páginas extra del feed de Diario de Avisos', () => {
+    const request = resolveFeedRequest('/feed/diariodeavisos/pagina/3');
+    assert.equal(request.feed.id, 'diariodeavisos');
+    assert.equal(request.index, null);
+    assert.deepEqual(request.urls, ['https://diariodeavisos.elespanol.com/feed/?paged=3']);
+    assert.equal(resolveFeedRequest('/feed/diariodeavisos/pagina/99').feed, null);
+  });
+
   it('ignora las rutas que no son de feed', () => {
     assert.equal(resolveFeedRequest('/'), null);
     assert.equal(resolveFeedRequest('/elespanol/noticia.html'), null);

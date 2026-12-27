@@ -28,7 +28,10 @@ async function feedMiddleware(req, res, next) {
   }
 
   try {
-    const xml = await fetchFeedXml(request.feed, { index: request.index });
+    const xml = await fetchFeedXml(request.feed, {
+      index: request.index,
+      urls: request.urls,
+    });
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');

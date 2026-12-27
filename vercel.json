@@ -103,6 +103,54 @@
     {
       "source": "/diariodeavisos/:path*",
       "destination": "https://diariodeavisos.elespanol.com/:path*"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/2",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=2"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/3",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=3"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/4",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=4"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/5",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=5"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/6",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=6"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/7",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=7"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/8",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=8"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/9",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=9"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/10",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=10"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/11",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=11"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/12",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=12"
+    },
+    {
+      "source": "/feed/diariodeavisos/pagina/13",
+      "destination": "https://diariodeavisos.elespanol.com/feed/?paged=13"
     }
   ],
   "functions": {

@@ -32,7 +32,10 @@ async function handleFeed(req, res) {
   }
 
   try {
-    const xml = await fetchFeedXml(request.feed, { index: request.index });
+    const xml = await fetchFeedXml(request.feed, {
+      index: request.index,
+      urls: request.urls,
+    });
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.send(xml);

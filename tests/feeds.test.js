@@ -43,6 +43,16 @@ describe('configuración de feeds', () => {
     }
   });
 
+  it('expone las páginas semanales de Diario de Avisos en los rewrites', () => {
+    const rewrites = new Map(vercel.rewrites.map((rule) => [rule.source, rule.destination]));
+    for (let page = 2; page <= 13; page += 1) {
+      assert.equal(
+        rewrites.get(`/feed/diariodeavisos/pagina/${page}`),
+        `https://diariodeavisos.elespanol.com/feed/?paged=${page}`,
+      );
+    }
+  });
+
   it('configura Diario de Avisos con extracción de artículo y proxy propios', () => {
     const dda = FEEDS.find((feed) => feed.id === 'diariodeavisos');
     assert.equal(dda.article?.proxy, '/diariodeavisos');

@@ -1,4 +1,5 @@
 import { FEED_BY_ID, feedUrls } from '../../src/config/feeds.js';
+import { WEEKLY_EXPANSION } from '../../src/config/sections.js';
 import { fetchText } from './http.js';
 
 /**
@@ -12,6 +13,22 @@ import { fetchText } from './http.js';
  * o el espejo no existen.
  */
 export function resolveFeedRequest(pathname) {
+  const pagedMatch = /^\/feed\/([\w-]+)\/pagina\/(\d+)$/.exec(pathname || '');
+  if (pagedMatch) {
+    const feed = FEED_BY_ID.get(pagedMatch[1]);
+    const page = Number(pagedMatch[2]);
+    const pagedFeed = feed ? WEEKLY_EXPANSION[feed.id]?.pagedFeed : null;
+    if (!feed) return { feed: null, index: null, urls: [] };
+    if (!pagedFeed || page < pagedFeed.firstPage || page > pagedFeed.maxPages) {
+      return { feed: null, index: null, urls: [] };
+    }
+    return {
+      feed,
+      index: null,
+      urls: [pagedFeed.url.replace('{page}', String(page))],
+    };
+  }
+
   const match = /^\/feed\/([\w-]+)(?:\/(\d+))?$/.exec(pathname || '');
   if (!match) return null;
 
@@ -39,9 +56,9 @@ export function looksLikeFeed(xml) {
  */
 export async function fetchFeedXml(
   feed,
-  { index = null, fetchText: download = fetchText } = {},
+  { index = null, urls: requestUrls, fetchText: download = fetchText } = {},
 ) {
-  const urls = feedUrls(feed);
+  const urls = requestUrls || feedUrls(feed);
   const candidates = index === null ? urls : [urls[index]];
   let lastError = null;
 

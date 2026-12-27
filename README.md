@@ -251,11 +251,14 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
   el cuerpo completo (`.new_text`) desde el navegador. Diario de Avisos ya trae el texto
   íntegro en `content:encoded` y eldia.es mantiene su extracción directa.
 - La sección semanal cubre los siete días reales de las tres fuentes: Diario de Avisos
-  recorre sus feeds paginados (`?paged=2…16`) y eldia.es se completa con
-  `sitemapNews.xml` y `sitemapMonth.xml`, porque sus RSS generales solo publican las
-  últimas 20 noticias. La interfaz pide la lista ligera (`/api/semana?formato=json&lista=1`)
-  al abrir la sección y la mezcla con los artículos ya cargados sin duplicados; así
-  aparecen todas las fechas de la semana en lugar de solo los dos últimos días.
+  recorre sus feeds paginados (`/feed/diariodeavisos/pagina/2…13`, con rewrites en
+  Vercel) y eldia.es se completa con `sitemapNews.xml` y `sitemapMonth.xml`, porque sus
+  RSS generales solo publican las últimas 20 noticias. La expansión se hace en el
+  propio navegador (`src/services/weeklyList.js`): Diario de Avisos por el proxy
+  same-origin y los sitemaps de eldia.es a través de `r.jina.ai`, que permite CORS.
+  Después se mezcla con los artículos ya cargados sin duplicados, de modo que la
+  sección no depende de que la función `/api/semana` responda para mostrar la semana
+  completa.
 - Diario de Avisos añade configuración de artículo completo con el proxy
   `/diariodeavisos`, manteniendo el contenido del feed cuando ya viene íntegro.
 - La sección semanal genera un enlace web en `/api/semana` con todas las noticias
