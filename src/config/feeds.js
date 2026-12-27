@@ -87,6 +87,7 @@ const SOURCES = [
     direct: true,
     article: {
       direct: true,
+      viaReader: true,
       selector: 'p.ft-text, h3.ft-helper-fontSize-heading-XS',
       exclude: 'aside, ._mo_recs_tpi, .ft-mol-modNews, .closedContent, .subscribeHideForDisplay',
     },

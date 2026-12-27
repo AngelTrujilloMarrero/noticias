@@ -263,6 +263,11 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
   Por defecto devuelve HTML limpio y admite `?formato=texto` y `?formato=json`; el
   botón «Copiar» de la barra copia la dirección completa. La ruta se atiende en Vite,
   Express y la nueva función serverless `api/semana.js` (con `maxDuration` de 60 s).
+  Para que quepa en Vercel, la respuesta grande se comprime con gzip si el cliente lo
+  acepta y la extracción de eldia.es tiene un presupuesto acotado (25 s) con
+  concurrencia limitada, de modo que el endpoint responde completo antes del límite.
+  Además, las descargas bloqueadas por el WAF de eldia.es prueban varios lectores
+  públicos de respaldo (`r.jina.ai`, AllOrigins y Codetabs) en vez de depender de uno solo.
 - El enlace web descarga los feeds en el servidor, filtra los últimos 7 días y extrae
   el texto completo de cada página; si eldia.es bloquea la IP por su WAF, reintenta a
   través de `r.jina.ai` con el formato HTML original. `linkedom` pasa a

@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { DOMParser, parseHTML } from 'linkedom';
 import { FEED_BY_ID } from '../../src/config/feeds.js';
 import { WEEKLY_SECTION } from '../../src/config/sections.js';
@@ -12,25 +13,56 @@ import { loadExpandedArticles } from './weeklySources.js';
 
 const CACHE_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const CONCURRENCY = 10;
-const ENRICH_BUDGET_MS = 30_000;
+const CONCURRENCY = 16;
+const ENRICH_BUDGET_MS = 25_000;
 
 const caches = {
   full: { at: 0, value: null, pending: null },
   list: { at: 0, value: null, pending: null },
 };
 
-async function fetchReader(url, timeoutMs = 20_000) {
-  return fetchText(`https://r.jina.ai/${url}`, {
-    timeoutMs,
-    headers: {
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'X-Return-Format': 'html',
+function readerTargets(url) {
+  return [
+    {
+      target: `https://r.jina.ai/${url}`,
+      headers: {
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'X-Return-Format': 'html',
+      },
     },
-  });
+    {
+      target: `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+      headers: { Accept: '*/*' },
+    },
+    {
+      target: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+      headers: { Accept: '*/*' },
+    },
+  ];
+}
+
+/**
+ * Descarga una página o XML bloqueado por el WAF de origen. Prueba varios
+ * lectores públicos para que un fallo o bloqueo puntual no deje coja la semana.
+ */
+async function fetchReader(url, timeoutMs = 20_000, validate, maxAttempts = 3) {
+  const isOk = validate || ((text) => text && text.trim().length > 20);
+  let lastError;
+  for (const { target, headers } of readerTargets(url).slice(0, maxAttempts)) {
+    try {
+      const text = await fetchText(target, { timeoutMs, headers });
+      if (isOk(text)) return text;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error('No se pudo leer la página original');
 }
 
 async function downloadSourceText(url) {
+  if (url.includes('eldia.es')) {
+    return fetchReader(url, 20_000, (text) => /<(urlset|rss|feed)[\s>]/i.test(text));
+  }
   try {
     return await fetchText(url, { timeoutMs: 12_000 });
   } catch (error) {
@@ -47,7 +79,7 @@ export async function downloadFeed(feed) {
   try {
     return await fetchFeedXml(feed);
   } catch (error) {
-    const xml = await fetchReader(feed.url);
+    const xml = await fetchReader(feed.url, 20_000, looksLikeFeed);
     if (!looksLikeFeed(xml)) throw error;
     return xml;
   }
@@ -66,17 +98,23 @@ function articleTarget(article, config = {}) {
   }
 }
 
-async function downloadArticlePage(article, config) {
+async function downloadArticlePage(article, config, options = {}) {
   const target = articleTarget(article, config);
   if (!target) throw new Error('La noticia no tiene una URL válida');
+  const timeoutMs = options.timeoutMs || 15_000;
+  const maxAttempts = options.maxAttempts || 3;
+  const looksLikeHtml = (text) => /<!doctype|<html[\s>]/i.test(String(text || ''));
+  if (config.viaReader) {
+    return fetchReader(target, timeoutMs, looksLikeHtml, maxAttempts);
+  }
   try {
     return await fetchText(target, {
-      timeoutMs: 8_000,
+      timeoutMs: Math.min(8_000, timeoutMs),
       headers: { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
     });
   } catch (error) {
     try {
-      return await fetchReader(target, 15_000);
+      return await fetchReader(target, timeoutMs, looksLikeHtml, maxAttempts);
     } catch {
       throw error;
     }
@@ -84,8 +122,8 @@ async function downloadArticlePage(article, config) {
 }
 
 /** Extrae el texto completo de una noticia en el servidor. */
-export async function fetchFullText(article, config) {
-  const html = await downloadArticlePage(article, config);
+export async function fetchFullText(article, config, options = {}) {
+  const html = await downloadArticlePage(article, config, options);
   const { document } = parseHTML(html);
   const content = extractArticleContent(document, config, article.link);
   if (!content) throw new Error('El artículo no contiene texto');
@@ -127,12 +165,16 @@ async function enrichArticle(article, fetcher, deadline) {
   const config = feed?.article;
   const fallback = htmlToPlainText(article.content || article.summary || article.title);
 
-  if (!config || (config.preferFeedContent && article.content) || Date.now() >= deadline) {
+  const remaining = deadline - Date.now();
+  if (!config || (config.preferFeedContent && article.content) || remaining <= 0) {
     return { ...article, fullText: fallback || article.title };
   }
 
   try {
-    const fullText = await fetcher(article, config);
+    const fullText = await fetcher(article, config, {
+      timeoutMs: Math.min(6_000, remaining),
+      maxAttempts: 2,
+    });
     if (fullText) return { ...article, fullText };
   } catch {
     // Si la página original falla se conserva el contenido del feed.
@@ -296,13 +338,20 @@ export async function serveWeeklyDigest(req, res) {
     const format = listOnly ? 'json' : normalizeDigestFormat(requested);
     const digest = await loadCachedDigest(new Date(), !listOnly);
     const rendered = renderWeeklyDigest(digest, format);
+    let body = rendered.body;
+    const acceptsGzip = /\bgzip\b/i.test(String(req.headers?.['accept-encoding'] || ''));
 
     res.statusCode = 200;
     res.setHeader('Content-Type', rendered.contentType);
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    res.end(rendered.body);
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (acceptsGzip && body.length > 1024) {
+      body = gzipSync(Buffer.from(body));
+      res.setHeader('Content-Encoding', 'gzip');
+    }
+    res.end(body);
   } catch (error) {
     res.statusCode = 502;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

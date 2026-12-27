@@ -25,7 +25,7 @@ export const WEEKLY_EXPANSION = {
     pagedFeed: {
       url: 'https://diariodeavisos.elespanol.com/feed/?paged={page}',
       firstPage: 2,
-      maxPages: 16,
+      maxPages: 13,
     },
   },
   eldia: {
