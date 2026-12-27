@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { proxyArticle } from './lib/articleProxy.js';
 import { fetchFeedXml, resolveFeedRequest } from './lib/feedProxy.js';
+import { isWeeklyDigestRequest, serveWeeklyDigest } from './lib/weeklyDigest.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, '..', 'dist');
@@ -14,6 +15,11 @@ const app = express();
 app.disable('x-powered-by');
 
 app.use(async (req, res, next) => {
+  const url = new URL(req.originalUrl || req.url || '/', 'http://localhost');
+  if (isWeeklyDigestRequest(url.pathname)) {
+    await serveWeeklyDigest(req, res);
+    return;
+  }
   if (await proxyArticle(req, res)) return;
   next();
 });

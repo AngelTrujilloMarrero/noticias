@@ -1,0 +1,170 @@
+/* Barra de la sección semanal y enlace web para agentes de IA. */
+.section-bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  padding: 2px 6px;
+  overflow: hidden;
+  font-size: 12px;
+  color: #333;
+  background: linear-gradient(#f8f9fa, #eef0f3);
+  border-bottom: 1px solid #b8b8b8;
+}
+
+.section-bar-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #1b5fa8;
+}
+
+.section-bar-title {
+  flex: 0 0 auto;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-bar-meta {
+  flex: 0 0 auto;
+  color: #666;
+  white-space: nowrap;
+}
+
+.section-bar-address {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 3px;
+  min-width: 60px;
+  padding: 1px 4px;
+  overflow: hidden;
+  color: #1b5fa8;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-bar-address:hover {
+  text-decoration: underline;
+}
+
+.section-bar-address span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.section-bar-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.section-bar-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 11px;
+  color: #1b5fa8;
+  white-space: nowrap;
+  text-decoration: none;
+  background: #f3f6f9;
+  border: 1px solid #b8c4cf;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.section-bar-action:hover:not(:disabled) {
+  background: #e6f0fa;
+}
+
+.section-bar-action:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.section-bar-error {
+  flex: 0 1 auto;
+  overflow: hidden;
+  font-size: 11px;
+  color: #a3261b;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Enlace web semanal en la tabla de escritorio */
+.news-link a {
+  color: #1b5fa8;
+  text-decoration: none;
+}
+
+.news-link a:hover {
+  text-decoration: underline;
+}
+
+.app[data-theme='dark'] .section-bar {
+  color: var(--text);
+  background: #262b30;
+  border-bottom-color: var(--border-dark);
+}
+
+.app[data-theme='dark'] .section-bar-icon,
+.app[data-theme='dark'] .section-bar-address,
+.app[data-theme='dark'] .news-link a {
+  color: #7cc0f5;
+}
+
+.app[data-theme='dark'] .section-bar-meta {
+  color: var(--muted);
+}
+
+.app[data-theme='dark'] .section-bar-action {
+  color: #cfe6fa;
+  background: #1c2a36;
+  border-color: #3f6484;
+}
+
+.app[data-theme='dark'] .section-bar-action:hover:not(:disabled) {
+  background: #263b4d;
+}
+
+.app[data-theme='dark'] .section-bar-error {
+  color: #ff9f95;
+}
+
+/* Barra compacta de la interfaz móvil */
+.section-bar--compact {
+  flex-wrap: wrap;
+  min-height: 0;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: #fff;
+  border-bottom: 1px solid #dfe4e9;
+}
+
+.section-bar--compact .section-bar-title {
+  flex: 1 1 auto;
+  white-space: normal;
+}
+
+.section-bar--compact .section-bar-address {
+  order: 5;
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+.section-bar--compact .section-bar-actions {
+  margin-left: auto;
+}
+
+@media (max-width: 900px) {
+  .section-bar-title {
+    max-width: 42vw;
+  }
+}

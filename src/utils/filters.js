@@ -1,9 +1,12 @@
+import { SECTION_BY_ID } from '../config/sections.js';
+import { isWithinDays } from './weeklySection.js';
+
 const SEARCH_FIELDS = ['title', 'summary', 'author', 'feedName', 'categories'];
 
 /** Comprueba si una vista coincide con el elemento de navegación indicado. */
 export function isViewActive(view, type, value) {
   if (view.type !== type) return false;
-  if (type === 'feed') return view.id === value;
+  if (type === 'feed' || type === 'section') return view.id === value;
   if (type === 'category') return view.name === value;
   return true;
 }
@@ -27,11 +30,18 @@ export function articleMatchesSearch(article, query) {
   });
 }
 
-export function filterArticles(articles, view, readIds, starredIds, query = '') {
+export function filterArticles(articles, view, readIds, starredIds, query = '', now = new Date()) {
   let result = articles;
 
   if (view.type === 'feed') {
     result = result.filter((article) => article.feedId === view.id);
+  } else if (view.type === 'section') {
+    const section = SECTION_BY_ID.get(view.id);
+    const feedIds = new Set(section?.feedIds || []);
+    result = result.filter(
+      (article) =>
+        feedIds.has(article.feedId) && isWithinDays(article.published, section?.days || 7, now),
+    );
   } else if (view.type === 'unread') {
     result = result.filter((article) => !readIds.has(article.id));
   } else if (view.type === 'starred') {

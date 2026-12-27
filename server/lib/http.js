@@ -8,7 +8,7 @@ const DEFAULT_TIMEOUT_MS = 12_000;
  * Descarga texto respetando el charset declarado por el servidor.
  * Muchos RSS antiguos siguen sirviendo ISO-8859-1 o windows-1252.
  */
-export async function fetchText(url, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export async function fetchText(url, { timeoutMs = DEFAULT_TIMEOUT_MS, headers = {} } = {}) {
   const response = await fetch(url, {
     redirect: 'follow',
     signal: AbortSignal.timeout(timeoutMs),
@@ -17,6 +17,7 @@ export async function fetchText(url, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
       Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*',
       'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
       'Cache-Control': 'no-cache',
+      ...headers,
     },
   });
 

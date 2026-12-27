@@ -6,6 +6,7 @@ export function NewsRow({
   selected,
   read,
   starred,
+  showLink = false,
   onSelect,
   onMarkRead,
   onToggleRead,
@@ -75,6 +76,24 @@ export function NewsRow({
       <span className="news-cell news-date" role="gridcell" title={formatLongDate(article.published)}>
         {formatNewsDate(article.published)}
       </span>
+
+      {showLink ? (
+        <span className="news-cell news-link" role="gridcell" title={article.link}>
+          {article.link ? (
+            <a
+              href={article.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => event.stopPropagation()}
+              onDoubleClick={(event) => event.stopPropagation()}
+            >
+              {article.link}
+            </a>
+          ) : (
+            '—'
+          )}
+        </span>
+      ) : null}
 
       <span className="news-cell news-star" role="gridcell">
         <button

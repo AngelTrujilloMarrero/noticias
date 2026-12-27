@@ -14,6 +14,7 @@ export function NewsList({
   error,
   hasQuery,
   columnWidths,
+  showLink = false,
   onColumnResize,
   onColumnReset,
   onSelect,
@@ -35,7 +36,12 @@ export function NewsList({
 
   const applied = wide ? columnWidths : undefined;
   const plan = columnPlan(applied);
-  const panelClass = ['news-panel', layoutClass(applied), resizing ? 'is-resizing' : '']
+  const panelClass = [
+    'news-panel',
+    layoutClass(applied),
+    showLink ? 'news-panel--section' : '',
+    resizing ? 'is-resizing' : '',
+  ]
     .filter(Boolean)
     .join(' ');
 
@@ -67,13 +73,18 @@ export function NewsList({
   return (
     <section
       className={panelClass}
-      style={wide ? { ...plan.vars, '--news-min-width': `${plan.minWidth}px` } : undefined}
+      style={
+        wide
+          ? { ...plan.vars, '--news-min-width': `${plan.minWidth + (showLink ? 220 : 0)}px` }
+          : undefined
+      }
       aria-label="Lista de noticias"
     >
       <div className="news-body" ref={bodyRef} role="rowgroup">
         <NewsHeader
           headerRef={headerRef}
           columnWidths={applied}
+          showLink={showLink}
           onResizeStart={handleResizeStart}
           onResize={handleResize}
           onResizeEnd={handleResizeEnd}
@@ -97,6 +108,7 @@ export function NewsList({
                 selected={article.id === selectedId}
                 read={readIds.has(article.id)}
                 starred={starredIds.has(article.id)}
+                showLink={showLink}
                 onSelect={onSelect}
                 onMarkRead={onMarkRead}
                 onToggleRead={onToggleRead}

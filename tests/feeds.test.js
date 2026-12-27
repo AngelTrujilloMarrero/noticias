@@ -43,6 +43,28 @@ describe('configuración de feeds', () => {
     }
   });
 
+  it('configura Diario de Avisos con extracción de artículo y proxy propios', () => {
+    const dda = FEEDS.find((feed) => feed.id === 'diariodeavisos');
+    assert.equal(dda.article?.proxy, '/diariodeavisos');
+    assert.equal(dda.article?.preferFeedContent, true);
+
+    const rewrites = new Map(vercel.rewrites.map((rule) => [rule.source, rule.destination]));
+    assert.equal(
+      rewrites.get('/diariodeavisos/:path*'),
+      'https://diariodeavisos.elespanol.com/:path*',
+    );
+  });
+
+  it('configura Gomera Verde con su proxy de artículo y rewrite', () => {
+    const gomera = FEEDS.find((feed) => feed.id === 'gomeraverde');
+    assert.equal(gomera.url, 'https://gomeraverde.es/coverrss');
+    assert.equal(gomera.article?.proxy, '/gomeraverde');
+    assert.equal(gomera.article?.container, '.new_text');
+
+    const rewrites = new Map(vercel.rewrites.map((rule) => [rule.source, rule.destination]));
+    assert.equal(rewrites.get('/gomeraverde/:path*'), 'https://gomeraverde.es/:path*');
+  });
+
   it('da espejos a las fuentes de X, que dependen de Nitter', () => {
     for (const id of ['midudev', 'dotcsv', 'llmmaster']) {
       const feed = FEEDS.find((item) => item.id === id);

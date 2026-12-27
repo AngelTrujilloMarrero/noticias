@@ -12,6 +12,7 @@ const HEAD_COLUMNS = [
 export function NewsHeader({
   headerRef,
   columnWidths,
+  showLink = false,
   onResizeStart,
   onResize,
   onResizeEnd,
@@ -39,6 +40,11 @@ export function NewsHeader({
           />
         </span>
       ))}
+      {showLink ? (
+        <span className="news-head-cell news-head-link" role="columnheader" data-column="direccion">
+          Dirección
+        </span>
+      ) : null}
       <span className="news-head-cell news-head-star" role="columnheader" data-column="estrella" />
     </div>
   );

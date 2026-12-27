@@ -10,9 +10,14 @@ La referencia visual del proyecto es [`docs/quiterss.png`](docs/quiterss.png).
 
 ## Funciones
 
-- Doce feeds RSS importados de la instalación de QuiteRSS del autor, con espejos para
+- Trece feeds RSS importados de la instalación de QuiteRSS del autor, con espejos para
   las cuentas de X, que dependen de instancias de Nitter.
-- El navegador descarga y parsea los RSS; no hay API ni backend de datos.
+- El navegador descarga y parsea los RSS; la única ruta de servidor es el enlace web
+  semanal `/api/semana`, que prepara el texto completo para agentes de IA.
+- Sección «Semana · eldia + Diario de Avisos + Gomera Verde»: reúne las noticias de los
+  últimos 7 días, permite leer el artículo completo de cada fuente y genera un enlace
+  web (`/api/semana`, también con `?formato=texto` y `?formato=json`) y un XLS con el
+  texto íntegro y la dirección de cada noticia.
 - Panel lateral con feeds, categorías, no leídas y destacadas.
 - Tabla con título, autor, categoría, fuente y fecha de publicación. El logo del feed
   precede al titular y también alterna entre leída y no leída.
@@ -57,6 +62,13 @@ El navegador es quien descarga y parsea los RSS con `DOMParser`. Las fuentes que
 envían cabeceras CORS se piden a una ruta same-origin `/feed/<id>` que en local resuelve
 Vite o Express y en producción resuelven los rewrites de Vercel.
 
+El enlace web de la sección semanal vive en `/api/semana`. Descarga en el servidor los
+feeds de eldia.es, Diario de Avisos y Gomera Verde, filtra los últimos 7 días y extrae
+el texto completo de cada noticia (usa el contenido del feed cuando ya viene entero y
+la página original en el resto). En local lo atienden Vite y Express; en Vercel lo
+ejecuta la función `api/semana.js`. Si el WAF de eldia.es bloquea la petición directa,
+reintenta a través de `r.jina.ai` para devolver el mismo XML o HTML.
+
 ### Producción
 
 ```bash
@@ -72,13 +84,14 @@ solo reenvía el XML para que lo parsee el navegador.
 
 `vercel.json` fija `dist/` como salida y define un rewrite por feed (`/feed/xataka`,
 `/feed/genbeta`, etc.) hacia su URL original. Para el navegador todas las fuentes son
-same-origin, así que no hay problemas de CORS ni funciones serverless.
+same-origin, así que no hay problemas de CORS. La única función serverless es
+`api/semana.js`, que sirve el enlace web con las noticias completas de la semana.
 
 Para desplegar, importa el repositorio en Vercel y deja la configuración detectada
 (Vite). No hace falta configurar variables de entorno.
 
 GitHub Pages no sirve para esta aplicación tal cual: solo aloja archivos estáticos y no
-puede reescribir `/feed/<id>` hacia las fuentes originales.
+puede reescribir `/feed/<id>` hacia las fuentes originales ni ejecutar `/api/semana`.
 
 ## Scripts
 
@@ -95,27 +108,37 @@ puede reescribir `/feed/<id>` hacia las fuentes originales.
 ## Arquitectura
 
 ```text
+api/
+  semana.js            función serverless del enlace web semanal (/api/semana)
 src/
   App.jsx              estado principal, vistas y atajos
   components/          barra de pestañas, toolbar, sidebar, lista, artículo, estado
+  components/SectionBar.jsx  enlace web semanal y descarga XLS
   components/mobile/   cabecera, tarjetas, artículo, cajón y espacio de trabajo móvil
-  config/feeds.js      lista de fuentes, espejos y ruta /feed/<id>
-  hooks/               datos de feeds, estado persistente, lectura, destacados y breakpoint
+  config/feeds.js      lista de fuentes, espejos, artículos y ruta /feed/<id>
+  config/sections.js   definición de la sección semanal
+  hooks/               datos de feeds, estado persistente, lectura, destacados, atajos y sección semanal
   services/feedLoader.js  descarga concurrente y caché de 55 s en el navegador
   services/feedFetcher.js descarga con failover entre los espejos de una fuente
   services/parseFeed.js   normalización de RSS/Atom con DOMParser
+  services/articleLoader.js  extracción del artículo completo en el navegador
   services/api.js         fachada que usa el hook de datos
+  services/weeklyExport.js  preparación del texto completo para el XLS
   utils/sanitize.js    limpieza del HTML remoto
   utils/canonicalLink.js  enlace original de los artículos (X)
-  utils/               filtros, fechas y documento HTML del artículo
-  styles/              global, layout, sidebar, news, article y bloques mobile-*
+  utils/weeklySection.js  ventana de 7 días y selección de la sección
+  utils/weeklyDigestView.js  render HTML, texto y JSON del enlace web semanal
+  utils/               filtros, fechas, documento HTML del artículo y XLS
+  styles/              global, layout, sidebar, news, columns, section, article y bloques mobile-*
 server/
   lib/http.js          descarga HTTP con timeout y user-agent
   lib/feedProxy.js     proxy /feed/<id> con failover entre espejos
-  index.js             servidor Express con proxy /feed/<id>
-  vitePlugin.js        proxy /feed/<id> para Vite
-vercel.json            rewrites /feed/<id> hacia cada fuente y sus espejos
-tests/                 pruebas de utilidades, parseo, saneado y configuración
+  lib/articleProxy.js  proxy de páginas completas (El Español, El Hacker y Gomera Verde)
+  lib/weeklyDigest.js  descarga y extracción del resumen semanal completo
+  index.js             servidor Express con proxy /feed/<id> y /api/semana
+  vitePlugin.js        proxy /feed/<id> y /api/semana para Vite
+vercel.json            rewrites /feed/<id> y proxies de artículo; función /api/semana
+tests/                 pruebas de utilidades, parseo, saneado, sección semanal y configuración
 ```
 
 ### Carga de feeds
@@ -146,8 +169,8 @@ en `src/config/feeds.js` y el navegador lo descarga de la URL original sin pasar
 ### Feeds
 
 Las fuentes se definen en `src/config/feeds.js`: Xataka, ADSLZone, Genbeta, eldia.es,
-MuyLinux, BandaAncha, El Español, Diario de Avisos, las tres cuentas de X (midudev,
-DotCSV y LLM Master) y El Hacker. Para añadir una fuente hay que incluir una entrada
+MuyLinux, BandaAncha, El Español, Diario de Avisos, Gomera Verde, las tres cuentas de X
+(midudev, DotCSV y LLM Master) y El Hacker. Para añadir una fuente hay que incluir una entrada
 con `id`, `name`, `url`, `siteUrl`, `icon` y `color`, colocar su icono en
 `public/feeds/` y añadir el rewrite correspondiente en `vercel.json`. El test
 `tests/feeds.test.js` falla si ambos sitios dejan de estar sincronizados.
@@ -216,6 +239,43 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
   de Node valida con `npm run check` antes de publicar.
 
 ## Cambios importantes
+
+### 2026-12-27
+
+- Nueva sección «Semana · eldia + Diario de Avisos + Gomera Verde» en la barra lateral
+  (escritorio) y en el cajón de fuentes (móvil): muestra las noticias de los últimos 7
+  días de eldia.es, Diario de Avisos y Gomera Verde, con columna de dirección y acceso
+  al artículo completo.
+- Añadida la fuente Gomera Verde (`https://gomeraverde.es/coverrss`), su icono, el
+  rewrite `/feed/gomeraverde` en Vercel y el proxy de artículo `/gomeraverde` para leer
+  el cuerpo completo (`.new_text`) desde el navegador. Diario de Avisos ya trae el texto
+  íntegro en `content:encoded` y eldia.es mantiene su extracción directa.
+- La sección semanal cubre los siete días reales de las tres fuentes: Diario de Avisos
+  recorre sus feeds paginados (`?paged=2…16`) y eldia.es se completa con
+  `sitemapNews.xml` y `sitemapMonth.xml`, porque sus RSS generales solo publican las
+  últimas 20 noticias. La interfaz pide la lista ligera (`/api/semana?formato=json&lista=1`)
+  al abrir la sección y la mezcla con los artículos ya cargados sin duplicados; así
+  aparecen todas las fechas de la semana en lugar de solo los dos últimos días.
+- Diario de Avisos añade configuración de artículo completo con el proxy
+  `/diariodeavisos`, manteniendo el contenido del feed cuando ya viene íntegro.
+- La sección semanal genera un enlace web en `/api/semana` con todas las noticias
+  completas de la última semana, pensado para que un agente de IA lo lea de una vez.
+  Por defecto devuelve HTML limpio y admite `?formato=texto` y `?formato=json`; el
+  botón «Copiar» de la barra copia la dirección completa. La ruta se atiende en Vite,
+  Express y la nueva función serverless `api/semana.js` (con `maxDuration` de 60 s).
+- El enlace web descarga los feeds en el servidor, filtra los últimos 7 días y extrae
+  el texto completo de cada página; si eldia.es bloquea la IP por su WAF, reintenta a
+  través de `r.jina.ai` con el formato HTML original. `linkedom` pasa a
+  ser dependencia de producción para parsear feeds y artículos en Node.
+- La barra de la sección conserva la descarga XLS (`xlsx`) con título, dirección,
+  fuente, fecha, autor, categorías, resumen y noticia completa, generada bajo demanda
+  en el navegador. La interfaz se adapta al tema oscuro y al móvil.
+- Nuevos módulos `src/config/sections.js`, `src/utils/weeklySection.js`,
+  `src/utils/weeklyDigestView.js`, `src/utils/articleText.js`, `src/utils/xls.js`,
+  `src/hooks/useWeeklySection.js`, `src/hooks/useWeeklyExport.js`,
+  `src/hooks/useKeyboardShortcuts.js`, `src/components/SectionBar.jsx`,
+  `server/lib/weeklyDigest.js`, `api/semana.js` y `src/styles/section.css`. `App.jsx`
+  se divide con hooks para mantenerse por debajo de 400 líneas.
 
 ### 2026-12-24
 

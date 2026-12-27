@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArticlePane } from './components/ArticlePane.jsx';
 import { FeedsSidebar } from './components/FeedsSidebar.jsx';
 import { NewsList } from './components/NewsList.jsx';
+import { SectionBar } from './components/SectionBar.jsx';
 import { Splitter } from './components/Splitter.jsx';
 import { StatusBar } from './components/StatusBar.jsx';
 import { TabBar } from './components/TabBar.jsx';
@@ -10,18 +11,15 @@ import { MobileWorkspace } from './components/mobile/MobileWorkspace.jsx';
 import { useArticleState } from './hooks/useArticleState.js';
 import { useColumnWidths } from './hooks/useColumnWidths.js';
 import { useFeedData } from './hooks/useFeedData.js';
+import { useFilteredArticles } from './hooks/useFilteredArticles.js';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js';
 import { useMediaQuery } from './hooks/useMediaQuery.js';
 import { usePersistentState } from './hooks/usePersistentState.js';
 import { useTheme } from './hooks/useTheme.js';
 import { useUnreadTitle } from './hooks/useUnreadTitle.js';
-import {
-  buildCategoryCounts,
-  buildFeedCounts,
-  countUnread,
-  excludeReadArticles,
-  filterArticles,
-} from './utils/filters.js';
-import { isTypingTarget, navigationDirection } from './utils/keyboard.js';
+import { useWeeklySection } from './hooks/useWeeklySection.js';
+import { buildCategoryCounts, buildFeedCounts, countUnread } from './utils/filters.js';
+import { syncViewAddress, viewFromSearch } from './utils/viewAddress.js';
 import {
   ALL_VIEW,
   DEFAULT_LAYOUT,
@@ -38,7 +36,10 @@ function clamp(value, min, max) {
 
 export default function App() {
   const { snapshot, loading, refreshing, error, refresh, stop, nextRefreshAt } = useFeedData();
-  const [storedView, setView] = usePersistentState('noticias:vista', ALL_VIEW);
+  const [storedView, setView] = usePersistentState(
+    'noticias:vista',
+    () => viewFromSearch(window.location.search) || ALL_VIEW,
+  );
   const [layout, setLayout] = usePersistentState('noticias:disposicion', DEFAULT_LAYOUT);
   const [hideRead, setHideRead] = usePersistentState('noticias:ocultar-leidas', false);
   const { widths: columnWidths, setColumnWidth, resetColumn, resetColumns, hasCustomWidths } =
@@ -76,15 +77,24 @@ export default function App() {
     () => buildCategoryCounts(enrichedArticles).slice(0, 14),
     [enrichedArticles],
   );
-  const filtered = useMemo(() => {
-    const result = filterArticles(enrichedArticles, view, readIds, starredIds, query);
-    if (!hideRead || view.type === 'starred') return result;
-    return excludeReadArticles(
-      result,
-      readIds,
-      result.some((article) => article.id === selectedId) ? selectedId : null,
-    );
-  }, [enrichedArticles, view, readIds, starredIds, query, hideRead, selectedId]);
+  const {
+    activeSection,
+    sectionArticles,
+    sectionRange,
+    sectionExport: exportState,
+    sectionLoading,
+  } = useWeeklySection(view, enrichedArticles);
+  const filtered = useFilteredArticles({
+    articles: enrichedArticles,
+    sectionArticles,
+    activeSection,
+    view,
+    readIds,
+    starredIds,
+    query,
+    hideRead,
+    selectedId,
+  });
 
   const selectedIndex = filtered.findIndex((article) => article.id === selectedId);
   const selectedArticle = selectedIndex >= 0 ? filtered[selectedIndex] : null;
@@ -95,7 +105,6 @@ export default function App() {
     (total, article) => total + (starredIds.has(article.id) ? 1 : 0),
     0,
   );
-
   useEffect(() => {
     if (filtered.length === 0) {
       if (selectedId !== null) setSelectedId(null);
@@ -111,6 +120,10 @@ export default function App() {
       setView(ALL_VIEW);
     }
   }, [view, feeds.length, feedMap, setView]);
+
+  useEffect(() => {
+    syncViewAddress(view);
+  }, [view]);
 
   const selectView = useCallback(
     (nextView) => {
@@ -199,34 +212,15 @@ export default function App() {
     [setLayout],
   );
 
-  useEffect(() => {
-    function handleKeyDown(event) {
-      const direction = navigationDirection(event);
-      if (direction) {
-        event.preventDefault();
-        if (direction === 'next') goNext();
-        else goPrevious();
-        return;
-      }
-
-      const target = event.target;
-      const isTyping = isTypingTarget(target);
-      if (isTyping || event.ctrlKey || event.metaKey || event.altKey) return;
-
-      if (event.key === 'Escape') {
-        setQuery('');
-      } else if (event.key.toLowerCase() === 'm') {
-        toggleSelectedRead();
-      } else if (event.key.toLowerCase() === 's') {
-        toggleSelectedStar();
-      } else if (event.key.toLowerCase() === 'r') {
-        refresh();
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [goNext, goPrevious, toggleSelectedRead, toggleSelectedStar, refresh]);
+  const clearQuery = useCallback(() => setQuery(''), []);
+  useKeyboardShortcuts({
+    goNext,
+    goPrevious,
+    toggleSelectedRead,
+    toggleSelectedStar,
+    refresh,
+    clearQuery,
+  });
 
   const viewLabel = getViewLabel(view, feedMap);
   const viewIcon = getViewIcon(view, feedMap);
@@ -244,6 +238,7 @@ export default function App() {
         totalCount={articles.length}
         totalUnread={totalUnread}
         starredCount={starredCount}
+        sectionCount={sectionArticles.length}
         articles={filtered}
         visibleUnread={visibleUnread}
         selectedArticle={selectedArticle}
@@ -270,6 +265,10 @@ export default function App() {
         onRetry={refresh}
         onPrev={goPrevious}
         onNext={goNext}
+        section={activeSection}
+        sectionRange={sectionRange}
+        sectionExport={exportState}
+        sectionLoading={sectionLoading}
       />
     );
   }
@@ -330,6 +329,7 @@ export default function App() {
               totalCount={articles.length}
               totalUnread={totalUnread}
               starredCount={starredCount}
+              sectionCount={sectionArticles.length}
               loading={loading}
             />
             <Splitter
@@ -342,6 +342,15 @@ export default function App() {
 
         <main className="main" ref={mainRef}>
           <div className="news-slot" style={{ height: `${layout.listRatio * 100}%` }}>
+            {activeSection ? (
+              <SectionBar
+                section={activeSection}
+                count={filtered.length}
+                range={sectionRange}
+                exportState={exportState}
+                loading={sectionLoading}
+              />
+            ) : null}
             <NewsList
               articles={filtered}
               selectedId={selectedId}
@@ -351,6 +360,7 @@ export default function App() {
               error={error}
               hasQuery={Boolean(query.trim())}
               columnWidths={columnWidths}
+              showLink={Boolean(activeSection)}
               onColumnResize={setColumnWidth}
               onColumnReset={resetColumn}
               onSelect={setSelectedId}

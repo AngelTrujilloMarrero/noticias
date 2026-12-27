@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SectionBar } from '../SectionBar.jsx';
 import { StatusBar } from '../StatusBar.jsx';
 import { FeedDrawer } from './FeedDrawer.jsx';
 import { MobileArticle } from './MobileArticle.jsx';
@@ -45,6 +46,10 @@ export function MobileWorkspace({
   onRetry,
   onPrev,
   onNext,
+  section,
+  sectionRange,
+  sectionExport,
+  sectionLoading,
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [articleOpen, setArticleOpen] = useState(false);
@@ -114,6 +119,17 @@ export function MobileWorkspace({
         onRefresh={onRefresh}
         refreshing={refreshing}
       />
+
+      {section ? (
+        <SectionBar
+          section={section}
+          count={articles.length}
+          range={sectionRange}
+          exportState={sectionExport}
+          loading={sectionLoading}
+          compact
+        />
+      ) : null}
 
       <MobileNewsList
         articles={articles}

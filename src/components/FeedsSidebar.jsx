@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  CalendarDays,
   ChevronDown,
   ChevronRight,
   Inbox,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { IconButton } from './IconButton.jsx';
 import { SidebarItem } from './SidebarItem.jsx';
+import { WEEKLY_SECTION } from '../config/sections.js';
 import { isViewActive } from '../utils/filters.js';
 
 export function FeedsSidebar({
@@ -23,6 +25,7 @@ export function FeedsSidebar({
   totalCount,
   totalUnread,
   starredCount,
+  sectionCount = 0,
   loading,
 }) {
   const [categoriesOpen, setCategoriesOpen] = useState(true);
@@ -78,6 +81,13 @@ export function FeedsSidebar({
 
           {categoriesOpen ? (
             <div className="sidebar-section-body">
+              <SidebarItem
+                icon={CalendarDays}
+                label={WEEKLY_SECTION.name}
+                count={sectionCount}
+                active={isViewActive(view, 'section', WEEKLY_SECTION.id)}
+                onClick={() => onSelectView({ type: 'section', id: WEEKLY_SECTION.id })}
+              />
               <SidebarItem
                 icon={Newspaper}
                 label="Todas las noticias"

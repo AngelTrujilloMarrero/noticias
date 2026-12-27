@@ -1,8 +1,10 @@
 import { fetchText } from './http.js';
 
 export const ARTICLE_PROXY_ORIGINS = {
+  '/diariodeavisos': 'https://diariodeavisos.elespanol.com',
   '/elhacker': 'https://blog.elhacker.net',
   '/elespanol': 'https://www.elespanol.com',
+  '/gomeraverde': 'https://gomeraverde.es',
 };
 
 /** Devuelve el destino del proxy para una ruta `/elhacker/...` o `/elespanol/...`. */

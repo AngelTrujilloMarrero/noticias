@@ -224,6 +224,7 @@
 .news-slot {
   display: flex;
   flex: 0 0 auto;
+  flex-direction: column;
   min-height: 0;
 }
 

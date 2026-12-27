@@ -4,6 +4,7 @@ import {
   htmlToText,
   sanitizeArticleHtml,
 } from '../utils/sanitize.js';
+import { buildArticleId } from '../utils/articleId.js';
 import { canonicalLink } from '../utils/canonicalLink.js';
 
 function directChildren(parent, name) {
@@ -59,6 +60,7 @@ function elementHtml(element) {
         .map((child) => serializer.serializeToString(child))
         .join('');
     }
+    if (typeof element.innerHTML === 'string') return element.innerHTML;
     return element.textContent || '';
   }
   return element.textContent || '';
@@ -142,23 +144,10 @@ function parseDate(item, fallback) {
   return Number.isNaN(date.getTime()) ? fallback : date.toISOString();
 }
 
-function hashSeed(seed) {
-  let h1 = 0xdeadbeef ^ seed.length;
-  let h2 = 0x41c6ce57 ^ seed.length;
-  for (let index = 0; index < seed.length; index += 1) {
-    const code = seed.charCodeAt(index);
-    h1 = Math.imul(h1 ^ code, 2654435761);
-    h2 = Math.imul(h2 ^ code, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
-}
-
-function buildId(feedId, item, link, published) {
+export function buildId(feedId, item, link, published) {
   const seed =
     textOf(item, ['guid', 'id']) || link || `${textOf(item, ['title'])}|${published}`;
-  return hashSeed(`${feedId}|${seed}`);
+  return buildArticleId(feedId, seed);
 }
 
 function normalizeItem(item, feed, isAtom, fetchedAt) {

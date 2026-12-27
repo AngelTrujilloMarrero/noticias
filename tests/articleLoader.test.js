@@ -95,6 +95,42 @@ test('añade los parámetros configurados a la petición del proxy', () => {
   );
 });
 
+test('extrae el cuerpo de las noticias de Gomera Verde', () => {
+  const { document } = parseHTML(`
+    <div class="NEWBODY">
+      <div class="BANNER_FIX">Publicidad</div>
+      <h1 class="new_title">Titular</h1>
+      <h3 class="new_entry">Entradilla</h3>
+      <div class="new_text">
+        <p>Primer párrafo de Gomera Verde.</p>
+        <p>Segundo párrafo con <a href="/otra">enlace</a>.</p>
+      </div>
+    </div>
+  `);
+
+  const content = extractArticleContent(
+    document,
+    { container: '.new_text' },
+    'https://gomeraverde.es/art/110232/noticia',
+  );
+
+  assert.match(content, /Primer párrafo de Gomera Verde/);
+  assert.match(content, /Segundo párrafo/);
+  assert.match(content, /href="https:\/\/gomeraverde\.es\/otra"/);
+  assert.doesNotMatch(content, /Publicidad/);
+  assert.doesNotMatch(content, /Titular/);
+});
+
+test('resuelve el proxy de Gomera Verde para el artículo completo', () => {
+  assert.equal(
+    __testing.articleRequestUrl(
+      { link: 'https://gomeraverde.es/art/110232/noticia' },
+      { proxy: '/gomeraverde' },
+    ),
+    '/gomeraverde/art/110232/noticia',
+  );
+});
+
 test('devuelve una cadena vacía si no hay contenedor ni selector', () => {
   const { document } = parseHTML('<p>Hola</p>');
   assert.equal(extractArticleContent(document, {}, ELDIA_BASE), '');

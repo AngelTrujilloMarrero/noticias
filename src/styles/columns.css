@@ -7,6 +7,7 @@
   --col-categoria: 86px;
   --col-fuente: 96px;
   --col-publicado: 70px;
+  --col-direccion: 220px;
   --col-estrella: 24px;
   --news-min-width: 0px;
 }
@@ -22,6 +23,19 @@
     var(--col-publicado)
     var(--col-estrella);
   min-width: var(--news-min-width);
+}
+
+.news-panel--section .news-header,
+.news-panel--section .news-row {
+  grid-template-columns:
+    var(--col-estado)
+    var(--col-titulo)
+    var(--col-autor)
+    var(--col-categoria)
+    var(--col-fuente)
+    var(--col-publicado)
+    var(--col-direccion)
+    var(--col-estrella);
 }
 
 /* Cuando la fecha absorbe el sobrante su cabecera se alinea a la derecha */
@@ -101,6 +115,25 @@
   }
 }
 
+@media (max-width: 900px) {
+  .news-panel--section .news-header,
+  .news-panel--section .news-row {
+    grid-template-columns:
+      var(--col-estado)
+      var(--col-titulo)
+      var(--col-autor)
+      var(--col-fuente)
+      var(--col-publicado)
+      var(--col-direccion)
+      var(--col-estrella);
+  }
+
+  .news-panel--section .news-head-category,
+  .news-panel--section .news-category {
+    display: none;
+  }
+}
+
 @media (max-width: 700px) {
   .news-panel {
     --col-publicado: 64px;
@@ -119,6 +152,20 @@
   .news-author,
   .news-head-source,
   .news-source {
+    display: none;
+  }
+
+  .news-panel--section .news-header,
+  .news-panel--section .news-row {
+    grid-template-columns:
+      var(--col-estado)
+      var(--col-titulo)
+      var(--col-publicado)
+      var(--col-estrella);
+  }
+
+  .news-panel--section .news-head-link,
+  .news-panel--section .news-link {
     display: none;
   }
 }

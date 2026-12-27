@@ -140,6 +140,26 @@ const SOURCES = [
     siteUrl: 'https://diariodeavisos.elespanol.com',
     icon: 'feeds/diariodeavisos.png',
     color: '#e30613',
+    article: {
+      proxy: '/diariodeavisos',
+      preferFeedContent: true,
+      selector:
+        'p.wp-block-paragraph, h2.wp-block-heading, h3.wp-block-heading, h4.wp-block-heading, ul.wp-block-list, ol.wp-block-list, blockquote',
+      exclude:
+        '.ns-buttons, .dda-follow-container, .dda-lpn, .ast-single-related-posts-container, .selected-related-posts, [class*="diari-"], .addoor-widget, .videoo-recomendador-1',
+    },
+  },
+  {
+    id: 'gomeraverde',
+    name: 'Gomera Verde',
+    url: 'https://gomeraverde.es/coverrss',
+    siteUrl: 'https://gomeraverde.es',
+    icon: 'feeds/gomeraverde.svg',
+    color: '#2e7d32',
+    article: {
+      proxy: '/gomeraverde',
+      container: '.new_text',
+    },
   },
   {
     ...xSource({

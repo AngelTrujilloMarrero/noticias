@@ -57,6 +57,10 @@
       "destination": "https://diariodeavisos.elespanol.com/feed/"
     },
     {
+      "source": "/feed/gomeraverde",
+      "destination": "https://gomeraverde.es/coverrss"
+    },
+    {
       "source": "/feed/midudev",
       "destination": "https://nitter.kareem.one/midudev/rss"
     },
@@ -91,6 +95,19 @@
     {
       "source": "/elespanol/:path*",
       "destination": "https://www.elespanol.com/:path*"
+    },
+    {
+      "source": "/gomeraverde/:path*",
+      "destination": "https://gomeraverde.es/:path*"
+    },
+    {
+      "source": "/diariodeavisos/:path*",
+      "destination": "https://diariodeavisos.elespanol.com/:path*"
     }
-  ]
+  ],
+  "functions": {
+    "api/semana.js": {
+      "maxDuration": 60
+    }
+  }
 }

@@ -68,6 +68,7 @@ export function extractArticleContent(document, config, baseUrl) {
 export async function fetchFullArticle(article, { domParser = globalThis.DOMParser } = {}) {
   const config = FEED_BY_ID.get(article?.feedId)?.article;
   if (!config || !article?.link) return null;
+  if (config.preferFeedContent && article.content) return null;
   if (contentCache.has(article.id)) return contentCache.get(article.id);
 
   const requestUrl = articleRequestUrl(article, config);
