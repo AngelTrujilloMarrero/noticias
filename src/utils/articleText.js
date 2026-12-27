@@ -1,4 +1,4 @@
-import sanitizeHtml from 'sanitize-html';
+import { decodeHtmlEntities } from './htmlText.js';
 
 const EXCEL_MAX_CELL = 32767;
 
@@ -12,15 +12,15 @@ function stripControlChars(value) {
     .join('');
 }
 
-/** Convierte HTML saneado en texto legible, conservando saltos de párrafo. */
+/** Convierte HTML en texto legible, conservando saltos de párrafo. */
 export function htmlToPlainText(html) {
   const withBreaks = String(html || '')
+    .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, '')
     .replace(/<(br|hr)\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|figcaption|section|article)>/gi, '\n');
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|figcaption|section|article)>/gi, '\n')
+    .replace(/<[^>]*>/g, '');
 
-  return stripControlChars(
-    sanitizeHtml(withBreaks, { allowedTags: [], allowedAttributes: {} }).replace(/\r/g, ''),
-  )
+  return stripControlChars(decodeHtmlEntities(withBreaks).replace(/\r/g, ''))
     .replace(/[ \t]+/g, ' ')
     .split('\n')
     .map((line) => line.trim())

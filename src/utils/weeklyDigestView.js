@@ -1,5 +1,5 @@
 import { formatLongDate } from './dates.js';
-import { escapeHtml } from './sanitize.js';
+import { escapeHtml } from './htmlText.js';
 
 const PAGE_STYLE = `
   :root { color-scheme: light dark; }

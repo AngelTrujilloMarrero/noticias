@@ -2,8 +2,7 @@ import { gzipSync } from 'node:zlib';
 import { DOMParser, parseHTML } from 'linkedom';
 import { FEED_BY_ID } from '../../src/config/feeds.js';
 import { WEEKLY_SECTION } from '../../src/config/sections.js';
-import { extractArticleContent } from '../../src/services/articleLoader.js';
-import { parseFeedXml } from '../../src/services/parseFeed.js';
+import { parseFeedXml } from '../../src/services/parseFeedCore.js';
 import { htmlToPlainText } from '../../src/utils/articleText.js';
 import { formatDaysRange, isWithinDays } from '../../src/utils/weeklySection.js';
 import { normalizeDigestFormat, renderWeeklyDigest } from '../../src/utils/weeklyDigestView.js';
@@ -121,11 +120,35 @@ async function downloadArticlePage(article, config, options = {}) {
   }
 }
 
+function extractServerArticleHtml(document, config) {
+  if (!document || !config) return '';
+
+  if (config.container) {
+    const selectors = Array.isArray(config.container) ? config.container : [config.container];
+    let container = null;
+    for (const selector of selectors) {
+      container = document.querySelector(selector);
+      if (container) break;
+    }
+    if (!container) return '';
+    for (const selector of config.remove || []) {
+      for (const node of container.querySelectorAll(selector)) node.remove();
+    }
+    return container.innerHTML;
+  }
+
+  if (!config.selector) return '';
+  const nodes = Array.from(document.querySelectorAll(config.selector)).filter(
+    (node) => !(config.exclude && node.closest(config.exclude)),
+  );
+  return nodes.map((node) => node.outerHTML).join('');
+}
+
 /** Extrae el texto completo de una noticia en el servidor. */
 export async function fetchFullText(article, config, options = {}) {
   const html = await downloadArticlePage(article, config, options);
   const { document } = parseHTML(html);
-  const content = extractArticleContent(document, config, article.link);
+  const content = extractServerArticleHtml(document, config);
   if (!content) throw new Error('El artículo no contiene texto');
   const text = htmlToPlainText(content);
   if (!text) throw new Error('El artículo no contiene texto');

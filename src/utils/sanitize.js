@@ -1,4 +1,7 @@
 import sanitizeHtml from 'sanitize-html';
+import { escapeHtml, extractFirstImage, htmlToText } from './htmlText.js';
+
+export { escapeHtml, extractFirstImage, htmlToText };
 
 const ALLOWED_TAGS = [
   'a', 'abbr', 'article', 'aside', 'b', 'blockquote', 'br', 'caption', 'cite',
@@ -110,24 +113,4 @@ export function sanitizeArticleHtml(html, baseUrl = '') {
   });
 }
 
-export function htmlToText(html) {
-  const text = sanitizeHtml(String(html || ''), {
-    allowedTags: [],
-    allowedAttributes: {},
-  });
-  return text.replace(/\s+/g, ' ').trim();
-}
 
-export function extractFirstImage(html) {
-  const match = String(html || '').match(/<img[^>]+src=["']([^"']+)["']/i);
-  return match?.[1] || '';
-}
-
-export function escapeHtml(value) {
-  return String(value || '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}

@@ -1,5 +1,5 @@
 import { WEEKLY_EXPANSION } from '../../src/config/sections.js';
-import { parseFeedXml } from '../../src/services/parseFeed.js';
+import { parseFeedXml } from '../../src/services/parseFeedCore.js';
 import { isWithinDays } from '../../src/utils/weeklySection.js';
 import {
   buildSitemapArticles,
