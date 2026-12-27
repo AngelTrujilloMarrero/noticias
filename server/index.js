@@ -44,9 +44,11 @@ async function handleFeed(req, res) {
   }
 }
 
-// `/feed/<id>` recorre los espejos; `/feed/<id>/<espejo>` descarga uno concreto.
+// `/feed/<id>` recorre los espejos; `/feed/<id>/<espejo>` descarga uno concreto
+// y `/feed/diariodeavisos/pagina/<n>` sirve las páginas extra de la sección semanal.
 app.get('/feed/:id', handleFeed);
 app.get('/feed/:id/:index', handleFeed);
+app.get('/feed/:id/pagina/:page', handleFeed);
 
 app.use(express.static(distDir, { index: false, maxAge: '1h' }));
 
