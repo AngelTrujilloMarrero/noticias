@@ -25,6 +25,10 @@
   ],
   "rewrites": [
     {
+      "source": "/eventos",
+      "destination": "https://lavozdecanarias.com/verbena/eventos.php"
+    },
+    {
       "source": "/feed/xataka",
       "destination": "https://www.xataka.com/feedburner.xml"
     },

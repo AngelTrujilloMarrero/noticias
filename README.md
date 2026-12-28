@@ -12,12 +12,18 @@ La referencia visual del proyecto es [`docs/quiterss.png`](docs/quiterss.png).
 
 - Trece feeds RSS importados de la instalación de QuiteRSS del autor, con espejos para
   las cuentas de X, que dependen de instancias de Nitter.
-- El navegador descarga y parsea los RSS; la única ruta de servidor es el enlace web
-  semanal `/api/semana`, que prepara el texto completo para agentes de IA.
+- El navegador descarga y parsea los RSS; las únicas rutas de servidor son el enlace
+  web semanal `/api/semana`, que prepara el texto completo para agentes de IA, y el
+  proxy `/eventos` de la agenda de verbenas.
 - Sección «Semana · eldia + Diario de Avisos + Gomera Verde»: reúne las noticias de los
   últimos 7 días, permite leer el artículo completo de cada fuente y genera un enlace
   web (`/api/semana`, también con `?formato=texto` y `?formato=json`) y un XLS con el
   texto íntegro y la dirección de cada noticia.
+- Sección «Verbenas · La Voz de Canarias»: carga como sección propia (no como feed) la
+  agenda JSON de `https://lavozdecanarias.com/verbena/eventos.php` a través del proxy
+  same-origin `/eventos`. Ordena próximos, pendientes y pasados, permite buscar por
+  municipio, lugar, artista u organizador, y muestra los datos del evento y su cartel en
+  la previsualización.
 - Panel lateral con feeds, categorías, no leídas y destacadas.
 - Tabla con título, autor, categoría, fuente y fecha de publicación. El logo del feed
   precede al titular y también alterna entre leída y no leída.
@@ -69,6 +75,12 @@ la página original en el resto). En local lo atienden Vite y Express; en Vercel
 ejecuta la función `api/semana.js`. Si el WAF de eldia.es bloquea la petición directa,
 reintenta a través de `r.jina.ai` para devolver el mismo XML o HTML.
 
+La agenda de verbenas se pide al proxy same-origin `/eventos`. Vite y Express
+descargan `https://lavozdecanarias.com/verbena/eventos.php`, validan el JSON y lo
+reenvían; en Vercel lo resuelve un rewrite de `vercel.json`. El navegador convierte
+cada evento en un artículo de la sección (con su cartel y enlace público) y lo mantiene
+separado de los feeds RSS.
+
 ### Producción
 
 ```bash
@@ -77,15 +89,17 @@ npm start
 ```
 
 `npm start` levanta Express en el puerto `4173` (configurable con `PORT`), sirve la
-carpeta `dist/` y expone el proxy `/feed/<id>`. Express no descarga ni cachea noticias:
-solo reenvía el XML para que lo parsee el navegador.
+carpeta `dist/` y expone los proxies `/feed/<id>` y `/eventos`. Express no descarga ni
+cachea noticias: solo reenvía el XML para que lo parsee el navegador y valida el JSON de
+la agenda de verbenas.
 
 ### Vercel
 
 `vercel.json` fija `dist/` como salida y define un rewrite por feed (`/feed/xataka`,
-`/feed/genbeta`, etc.) hacia su URL original. Para el navegador todas las fuentes son
-same-origin, así que no hay problemas de CORS. La única función serverless es
-`api/semana.js`, que sirve el enlace web con las noticias completas de la semana.
+`/feed/genbeta`, etc.) hacia su URL original, además del rewrite `/eventos` hacia la
+agenda de verbenas. Para el navegador todas las fuentes son same-origin, así que no hay
+problemas de CORS. La única función serverless es `api/semana.js`, que sirve el enlace
+web con las noticias completas de la semana.
 
 Para desplegar, importa el repositorio en Vercel y deja la configuración detectada
 (Vite). No hace falta configurar variables de entorno.
@@ -113,32 +127,36 @@ api/
 src/
   App.jsx              estado principal, vistas y atajos
   components/          barra de pestañas, toolbar, sidebar, lista, artículo, estado
-  components/SectionBar.jsx  enlace web semanal y descarga XLS
+  components/SectionBar.jsx  barra de sección, enlace web semanal y XLS
+  components/SectionItems.jsx  entradas de secciones en sidebar y cajón móvil
   components/mobile/   cabecera, tarjetas, artículo, cajón y espacio de trabajo móvil
   config/feeds.js      lista de fuentes, espejos, artículos y ruta /feed/<id>
-  config/sections.js   definición de la sección semanal
-  hooks/               datos de feeds, estado persistente, lectura, destacados, atajos y sección semanal
+  config/sections.js   definición de las secciones semanal y de verbenas
+  hooks/               datos de feeds, estado persistente, lectura, destacados, atajos, secciones y layout
   services/feedLoader.js  descarga concurrente y caché de 55 s en el navegador
   services/feedFetcher.js descarga con failover entre los espejos de una fuente
   services/parseFeed.js   normalización de RSS/Atom con DOMParser
+  services/eventsList.js  descarga y caché de la agenda de verbenas
   services/articleLoader.js  extracción del artículo completo en el navegador
   services/api.js         fachada que usa el hook de datos
   services/weeklyExport.js  preparación del texto completo para el XLS
   utils/sanitize.js    limpieza del HTML remoto
   utils/canonicalLink.js  enlace original de los artículos (X)
-  utils/weeklySection.js  ventana de 7 días y selección de la sección
+  utils/weeklySection.js  ventana de 7 días y selección de la sección semanal
+  utils/events.js      conversión, orden, búsqueda y HTML de los eventos de verbenas
   utils/weeklyDigestView.js  render HTML, texto y JSON del enlace web semanal
   utils/               filtros, fechas, documento HTML del artículo y XLS
   styles/              global, layout, sidebar, news, columns, section, article y bloques mobile-*
 server/
   lib/http.js          descarga HTTP con timeout y user-agent
   lib/feedProxy.js     proxy /feed/<id> con failover entre espejos
+  lib/eventsProxy.js   proxy /eventos de la agenda de verbenas
   lib/articleProxy.js  proxy de páginas completas (El Español, El Hacker y Gomera Verde)
   lib/weeklyDigest.js  descarga y extracción del resumen semanal completo
-  index.js             servidor Express con proxy /feed/<id> y /api/semana
-  vitePlugin.js        proxy /feed/<id> y /api/semana para Vite
-vercel.json            rewrites /feed/<id> y proxies de artículo; función /api/semana
-tests/                 pruebas de utilidades, parseo, saneado, sección semanal y configuración
+  index.js             servidor Express con proxy /feed/<id>, /eventos y /api/semana
+  vitePlugin.js        proxy /feed/<id>, /eventos y /api/semana para Vite
+vercel.json            rewrites /feed/<id>, /eventos y proxies de artículo; función /api/semana
+tests/                 pruebas de utilidades, parseo, saneado, secciones y configuración
 ```
 
 ### Carga de feeds
@@ -239,6 +257,25 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
   de Node valida con `npm run check` antes de publicar.
 
 ## Cambios importantes
+
+### 2026-12-28
+
+- Nueva sección «Verbenas · La Voz de Canarias» en la barra lateral (escritorio) y en el
+  cajón de fuentes (móvil). No se añade como feed: la aplicación descarga la agenda JSON
+  de `https://lavozdecanarias.com/verbena/eventos.php` por el proxy same-origin
+  `/eventos` (Vite y Express lo validan; Vercel usa un rewrite) y convierte cada evento
+  en un artículo de la sección con su fecha, municipio, barrio, lugar, artistas,
+  organizador, detalles, cartel y enlace público.
+- Los eventos se ordenan con los próximos primero (por fecha ascendente), luego los que
+  tienen fecha por confirmar y al final los pasados (del más reciente al más antiguo).
+  La búsqueda sin acentos y «Ocultar leídas» funcionan igual que en el resto de vistas,
+  y la previsualización muestra los datos del evento y su cartel escapados.
+- Nuevos módulos `src/utils/events.js`, `src/services/eventsList.js`,
+  `src/hooks/useEventsSection.js`, `src/hooks/useSections.js`,
+  `src/hooks/useWorkspaceLayout.js`, `src/components/SectionItems.jsx` y
+  `server/lib/eventsProxy.js`. La sección semanal conserva su enlace `/api/semana` y su
+  descarga XLS; la barra de sección y el historial de vistas admiten ahora ambas
+  secciones (`?seccion=eventos`).
 
 ### 2026-12-27
 

@@ -13,7 +13,8 @@ const EMPTY_LIST = [];
 
 /** Estado derivado de la sección semanal: artículos, rango y exportación XLS. */
 export function useWeeklySection(view, articles) {
-  const activeSection = getSection(view);
+  const selected = getSection(view);
+  const activeSection = selected?.kind === 'weekly' ? selected : null;
   const sectionId = activeSection?.id || '';
   const localArticles = useMemo(
     () => selectSectionArticles(articles, WEEKLY_SECTION),

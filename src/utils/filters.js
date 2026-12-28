@@ -37,11 +37,15 @@ export function filterArticles(articles, view, readIds, starredIds, query = '', 
     result = result.filter((article) => article.feedId === view.id);
   } else if (view.type === 'section') {
     const section = SECTION_BY_ID.get(view.id);
-    const feedIds = new Set(section?.feedIds || []);
-    result = result.filter(
-      (article) =>
-        feedIds.has(article.feedId) && isWithinDays(article.published, section?.days || 7, now),
-    );
+    if (section?.kind === 'events') {
+      result = result.filter((article) => article.sectionId === section.id);
+    } else {
+      const feedIds = new Set(section?.feedIds || []);
+      result = result.filter(
+        (article) =>
+          feedIds.has(article.feedId) && isWithinDays(article.published, section?.days || 7, now),
+      );
+    }
   } else if (view.type === 'unread') {
     result = result.filter((article) => !readIds.has(article.id));
   } else if (view.type === 'starred') {

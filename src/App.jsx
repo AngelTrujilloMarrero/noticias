@@ -15,24 +15,15 @@ import { useFilteredArticles } from './hooks/useFilteredArticles.js';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js';
 import { useMediaQuery } from './hooks/useMediaQuery.js';
 import { usePersistentState } from './hooks/usePersistentState.js';
+import { useSections } from './hooks/useSections.js';
 import { useTheme } from './hooks/useTheme.js';
 import { useUnreadTitle } from './hooks/useUnreadTitle.js';
-import { useWeeklySection } from './hooks/useWeeklySection.js';
+import { useWorkspaceLayout } from './hooks/useWorkspaceLayout.js';
 import { buildCategoryCounts, buildFeedCounts, countUnread } from './utils/filters.js';
 import { syncViewAddress, viewFromSearch } from './utils/viewAddress.js';
-import {
-  ALL_VIEW,
-  DEFAULT_LAYOUT,
-  getViewIcon,
-  getViewLabel,
-  normalizeView,
-} from './utils/view.js';
+import { ALL_VIEW, getViewIcon, getViewLabel, normalizeView } from './utils/view.js';
 
 const EMPTY_LIST = [];
-
-function clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
 
 export default function App() {
   const { snapshot, loading, refreshing, error, refresh, stop, nextRefreshAt } = useFeedData();
@@ -40,7 +31,6 @@ export default function App() {
     'noticias:vista',
     () => viewFromSearch(window.location.search) || ALL_VIEW,
   );
-  const [layout, setLayout] = usePersistentState('noticias:disposicion', DEFAULT_LAYOUT);
   const [hideRead, setHideRead] = usePersistentState('noticias:ocultar-leidas', false);
   const { widths: columnWidths, setColumnWidth, resetColumn, resetColumns, hasCustomWidths } =
     useColumnWidths();
@@ -50,6 +40,15 @@ export default function App() {
   const isMobile = useMediaQuery('(max-width: 760px)');
   const [theme, toggleTheme] = useTheme();
   const mainRef = useRef(null);
+  const {
+    layout,
+    sidebarOpen,
+    toggleSidebar,
+    resizeSidebar,
+    resizeNewsPanel,
+    resetSidebar,
+    resetNewsPanel,
+  } = useWorkspaceLayout(mainRef);
 
   const view = normalizeView(storedView);
   const feeds = snapshot?.feeds ?? EMPTY_LIST;
@@ -83,7 +82,10 @@ export default function App() {
     sectionRange,
     sectionExport: exportState,
     sectionLoading,
-  } = useWeeklySection(view, enrichedArticles);
+    sectionError,
+    sectionCounts,
+    refreshSection,
+  } = useSections(view, enrichedArticles);
   const filtered = useFilteredArticles({
     articles: enrichedArticles,
     sectionArticles,
@@ -169,48 +171,10 @@ export default function App() {
     }
   }, [selectedArticle, markRead, openLink]);
 
-  const toggleSidebar = useCallback(() => {
-    setLayout((previous) => ({ ...previous, sidebarOpen: !previous.sidebarOpen }));
-  }, [setLayout]);
-
-  const resizeSidebar = useCallback(
-    (delta) => {
-      setLayout((previous) => ({
-        ...previous,
-        sidebarWidth: clamp(previous.sidebarWidth + delta, 230, 620),
-      }));
-    },
-    [setLayout],
-  );
-
-  const resizeNewsPanel = useCallback(
-    (delta) => {
-      const height = mainRef.current?.clientHeight || 1;
-      setLayout((previous) => ({
-        ...previous,
-        listRatio: clamp(previous.listRatio + delta / height, 0.2, 0.82),
-      }));
-    },
-    [setLayout],
-  );
-
-  const resetSidebar = useCallback(
-    () =>
-      setLayout((previous) => ({
-        ...previous,
-        sidebarWidth: DEFAULT_LAYOUT.sidebarWidth,
-      })),
-    [setLayout],
-  );
-
-  const resetNewsPanel = useCallback(
-    () =>
-      setLayout((previous) => ({
-        ...previous,
-        listRatio: DEFAULT_LAYOUT.listRatio,
-      })),
-    [setLayout],
-  );
+  const refreshAll = useCallback(() => {
+    refresh();
+    refreshSection();
+  }, [refresh, refreshSection]);
 
   const clearQuery = useCallback(() => setQuery(''), []);
   useKeyboardShortcuts({
@@ -218,13 +182,13 @@ export default function App() {
     goPrevious,
     toggleSelectedRead,
     toggleSelectedStar,
-    refresh,
+    refresh: refreshAll,
     clearQuery,
   });
 
   const viewLabel = getViewLabel(view, feedMap);
   const viewIcon = getViewIcon(view, feedMap);
-  const sidebarOpen = layout.sidebarOpen !== false;
+  const listError = activeSection?.kind === 'events' && sectionError ? sectionError : error;
 
   if (isMobile) {
     return (
@@ -238,7 +202,7 @@ export default function App() {
         totalCount={articles.length}
         totalUnread={totalUnread}
         starredCount={starredCount}
-        sectionCount={sectionArticles.length}
+        sectionCounts={sectionCounts}
         articles={filtered}
         visibleUnread={visibleUnread}
         selectedArticle={selectedArticle}
@@ -247,7 +211,7 @@ export default function App() {
         starredIds={starredIds}
         loading={loading}
         refreshing={refreshing}
-        error={error}
+        error={listError}
         query={query}
         updatedAt={snapshot?.updatedAt}
         nextRefreshAt={nextRefreshAt}
@@ -255,20 +219,21 @@ export default function App() {
         onToggleHideRead={() => setHideRead((previous) => !previous)}
         onSelectView={selectView}
         onQueryChange={setQuery}
-        onRefresh={refresh}
+        onRefresh={refreshAll}
         onSelect={setSelectedId}
         onMarkRead={markRead}
         onMarkAllRead={markAllRead}
         onToggleRead={toggleRead}
         onToggleStar={toggleStar}
         onOpen={openLink}
-        onRetry={refresh}
+        onRetry={refreshAll}
         onPrev={goPrevious}
         onNext={goNext}
         section={activeSection}
         sectionRange={sectionRange}
         sectionExport={exportState}
         sectionLoading={sectionLoading}
+        sectionError={sectionError}
       />
     );
   }
@@ -286,7 +251,7 @@ export default function App() {
       <Toolbar
         query={query}
         onQueryChange={setQuery}
-        onRefresh={refresh}
+        onRefresh={refreshAll}
         onStop={stop}
         refreshing={refreshing}
         loading={loading}
@@ -329,7 +294,7 @@ export default function App() {
               totalCount={articles.length}
               totalUnread={totalUnread}
               starredCount={starredCount}
-              sectionCount={sectionArticles.length}
+              sectionCounts={sectionCounts}
               loading={loading}
             />
             <Splitter
@@ -349,6 +314,7 @@ export default function App() {
                 range={sectionRange}
                 exportState={exportState}
                 loading={sectionLoading}
+                error={sectionError}
               />
             ) : null}
             <NewsList
@@ -357,7 +323,7 @@ export default function App() {
               readIds={readIds}
               starredIds={starredIds}
               loading={loading}
-              error={error}
+              error={listError}
               hasQuery={Boolean(query.trim())}
               columnWidths={columnWidths}
               showLink={Boolean(activeSection)}
@@ -367,7 +333,7 @@ export default function App() {
               onMarkRead={markRead}
               onToggleRead={toggleRead}
               onToggleStar={toggleStar}
-              onRetry={refresh}
+              onRetry={refreshAll}
             />
           </div>
           <Splitter

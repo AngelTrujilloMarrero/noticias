@@ -50,6 +50,8 @@ export function MobileWorkspace({
   sectionRange,
   sectionExport,
   sectionLoading,
+  sectionError,
+  sectionCounts,
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [articleOpen, setArticleOpen] = useState(false);
@@ -127,6 +129,7 @@ export function MobileWorkspace({
           range={sectionRange}
           exportState={sectionExport}
           loading={sectionLoading}
+          error={sectionError}
           compact
         />
       ) : null}
@@ -165,6 +168,7 @@ export function MobileWorkspace({
         totalCount={totalCount}
         totalUnread={totalUnread}
         starredCount={starredCount}
+        sectionCounts={sectionCounts}
         loading={loading}
         hideRead={hideRead}
         canMarkAllRead={visibleUnread > 0}

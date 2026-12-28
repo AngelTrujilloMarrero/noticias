@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { proxyArticle } from './lib/articleProxy.js';
+import { isEventsRequest, proxyEvents } from './lib/eventsProxy.js';
 import { fetchFeedXml, resolveFeedRequest } from './lib/feedProxy.js';
 import { isWeeklyDigestRequest, serveWeeklyDigest } from './lib/weeklyDigest.js';
 
@@ -18,6 +19,10 @@ app.use(async (req, res, next) => {
   const url = new URL(req.originalUrl || req.url || '/', 'http://localhost');
   if (isWeeklyDigestRequest(url.pathname)) {
     await serveWeeklyDigest(req, res);
+    return;
+  }
+  if (isEventsRequest(url.pathname)) {
+    await proxyEvents(req, res);
     return;
   }
   if (await proxyArticle(req, res)) return;

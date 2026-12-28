@@ -1,15 +1,15 @@
-import { SECTION_BY_ID, WEEKLY_SECTION } from '../config/sections.js';
+import { SECTION_ADDRESS_PARAM, SECTION_BY_ID } from '../config/sections.js';
 
-/** Dirección compartible de la sección semanal dentro de la propia aplicación. */
+/** Dirección compartible de una sección dentro de la propia aplicación. */
 export function viewToAddress(view) {
   if (view?.type !== 'section' || !SECTION_BY_ID.has(view.id)) return '';
-  return `?${WEEKLY_SECTION.addressParam}=${encodeURIComponent(view.id)}`;
+  return `?${SECTION_ADDRESS_PARAM}=${encodeURIComponent(view.id)}`;
 }
 
 /** Recupera la vista indicada en la barra de direcciones, si es válida. */
 export function viewFromSearch(search = '') {
   const params = new URLSearchParams(search);
-  const id = params.get(WEEKLY_SECTION.addressParam);
+  const id = params.get(SECTION_ADDRESS_PARAM);
   return SECTION_BY_ID.has(id) ? { type: 'section', id } : null;
 }
 

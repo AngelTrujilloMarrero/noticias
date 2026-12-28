@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import {
-  CalendarDays,
   CheckCheck,
   ChevronDown,
   ChevronRight,
@@ -12,8 +11,8 @@ import {
   Tag,
   X,
 } from 'lucide-react';
+import { SectionItems } from '../SectionItems.jsx';
 import { SidebarItem } from '../SidebarItem.jsx';
-import { WEEKLY_SECTION } from '../../config/sections.js';
 import { isViewActive } from '../../utils/filters.js';
 
 /** Cajón lateral con todas las fuentes, vistas fijas y categorías. */
@@ -26,7 +25,7 @@ export function FeedDrawer({
   totalCount,
   totalUnread,
   starredCount,
-  sectionCount = 0,
+  sectionCounts = {},
   loading,
   hideRead,
   canMarkAllRead,
@@ -65,12 +64,10 @@ export function FeedDrawer({
 
         <div className="m-drawer-scroll">
           <div className="m-drawer-group">
-            <SidebarItem
-              icon={CalendarDays}
-              label={WEEKLY_SECTION.name}
-              count={sectionCount}
-              active={isViewActive(view, 'section', WEEKLY_SECTION.id)}
-              onClick={() => onSelectView({ type: 'section', id: WEEKLY_SECTION.id })}
+            <SectionItems
+              view={view}
+              counts={sectionCounts}
+              onSelectView={onSelectView}
             />
             <SidebarItem
               icon={Newspaper}

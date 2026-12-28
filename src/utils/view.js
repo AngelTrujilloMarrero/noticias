@@ -1,4 +1,4 @@
-import { CalendarDays, Inbox, Newspaper, Star, Tag } from 'lucide-react';
+import { CalendarDays, Inbox, Music2, Newspaper, Star, Tag } from 'lucide-react';
 import { SECTION_BY_ID } from '../config/sections.js';
 
 export const ALL_VIEW = { type: 'all' };
@@ -25,7 +25,10 @@ export function getViewLabel(view, feedMap) {
 
 export function getViewIcon(view, feedMap) {
   if (view.type === 'feed') return { iconSrc: feedMap.get(view.id)?.icon };
-  if (view.type === 'section') return { icon: CalendarDays };
+  if (view.type === 'section') {
+    const section = SECTION_BY_ID.get(view.id);
+    return { icon: section?.kind === 'events' ? Music2 : CalendarDays };
+  }
   if (view.type === 'unread') return { icon: Inbox };
   if (view.type === 'starred') return { icon: Star };
   if (view.type === 'category') return { icon: Tag };
