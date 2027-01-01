@@ -26,7 +26,7 @@
   "rewrites": [
     {
       "source": "/eventos",
-      "destination": "https://lavozdecanarias.com/verbena/eventos.php"
+      "destination": "/api/eventos"
     },
     {
       "source": "/feed/xataka",
@@ -160,6 +160,9 @@
   "functions": {
     "api/semana.js": {
       "maxDuration": 60
+    },
+    "api/eventos.js": {
+      "maxDuration": 30
     }
   }
 }

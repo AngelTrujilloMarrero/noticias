@@ -93,7 +93,7 @@ describe('sección de verbenas', () => {
     assert.equal(SECTION_BY_ID.get('eventos'), EVENTS_SECTION);
 
     const rewrites = new Map(vercel.rewrites.map((rule) => [rule.source, rule.destination]));
-    assert.equal(rewrites.get('/eventos'), EVENTS_SECTION.sourceUrl);
+    assert.equal(rewrites.get('/eventos'), '/api/eventos');
   });
 
   it('genera y recupera su dirección web compartida', () => {

@@ -1,5 +1,5 @@
 import { EVENTS_SECTION } from '../../src/config/sections.js';
-import { fetchText } from './http.js';
+import { fetchEventsAgenda } from './eventsSource.js';
 
 /** Valida que la respuesta de la agenda sea el JSON esperado. */
 export function parseEventsPayload(text) {
@@ -20,11 +20,9 @@ export function isEventsRequest(pathname) {
 }
 
 /** Sirve la agenda de verbenas por la ruta same-origin `/eventos`. */
-export async function proxyEvents(req, res, { download = fetchText } = {}) {
+export async function proxyEvents(req, res, { download = fetchEventsAgenda } = {}) {
   try {
-    const text = await download(EVENTS_SECTION.sourceUrl, {
-      headers: { Accept: 'application/json, */*' },
-    });
+    const text = await download();
     const data = parseEventsPayload(text);
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

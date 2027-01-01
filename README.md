@@ -21,9 +21,10 @@ La referencia visual del proyecto es [`docs/quiterss.png`](docs/quiterss.png).
   texto íntegro y la dirección de cada noticia.
 - Sección «Verbenas · La Voz de Canarias»: carga como sección propia (no como feed) la
   agenda JSON de `https://lavozdecanarias.com/verbena/eventos.php` a través del proxy
-  same-origin `/eventos`. Ordena próximos, pendientes y pasados, permite buscar por
-  municipio, lugar, artista u organizador, y muestra los datos del evento y su cartel en
-  la previsualización.
+  same-origin `/eventos`, que resuelve el reto JavaScript de acceso del origen cuando es
+  necesario. Ordena próximos, pendientes y pasados, permite buscar por municipio, lugar,
+  artista u organizador, y muestra los datos del evento y su cartel en la
+  previsualización.
 - Panel lateral con feeds, categorías, no leídas y destacadas.
 - Tabla con título, autor, categoría, fuente y fecha de publicación. El logo del feed
   precede al titular y también alterna entre leída y no leída.
@@ -75,11 +76,12 @@ la página original en el resto). En local lo atienden Vite y Express; en Vercel
 ejecuta la función `api/semana.js`. Si el WAF de eldia.es bloquea la petición directa,
 reintenta a través de `r.jina.ai` para devolver el mismo XML o HTML.
 
-La agenda de verbenas se pide al proxy same-origin `/eventos`. Vite y Express
-descargan `https://lavozdecanarias.com/verbena/eventos.php`, validan el JSON y lo
-reenvían; en Vercel lo resuelve un rewrite de `vercel.json`. El navegador convierte
-cada evento en un artículo de la sección (con su cartel y enlace público) y lo mantiene
-separado de los feeds RSS.
+La agenda de verbenas se pide al proxy same-origin `/eventos`. Vite y Express, y la
+función `api/eventos.js` en Vercel, descargan
+`https://lavozdecanarias.com/verbena/eventos.php` por HTTP/2, resuelven el reto
+JavaScript de Imunify360 (guardando sus cookies) cuando el origen lo pide, validan el
+JSON y lo reenvían. El navegador convierte cada evento en un artículo de la sección
+(con su cartel y enlace público) y lo mantiene separado de los feeds RSS.
 
 ### Producción
 
@@ -97,9 +99,10 @@ la agenda de verbenas.
 
 `vercel.json` fija `dist/` como salida y define un rewrite por feed (`/feed/xataka`,
 `/feed/genbeta`, etc.) hacia su URL original, además del rewrite `/eventos` hacia la
-agenda de verbenas. Para el navegador todas las fuentes son same-origin, así que no hay
-problemas de CORS. La única función serverless es `api/semana.js`, que sirve el enlace
-web con las noticias completas de la semana.
+función `api/eventos.js`. Para el navegador todas las fuentes son same-origin, así que no
+hay problemas de CORS. Las funciones serverless son `api/semana.js`, que sirve el enlace
+web con las noticias completas de la semana, y `api/eventos.js`, que valida y reenvía la
+agenda de verbenas.
 
 Para desplegar, importa el repositorio en Vercel y deja la configuración detectada
 (Vite). No hace falta configurar variables de entorno.
@@ -124,6 +127,7 @@ puede reescribir `/feed/<id>` hacia las fuentes originales ni ejecutar `/api/sem
 ```text
 api/
   semana.js            función serverless del enlace web semanal (/api/semana)
+  eventos.js           función serverless de la agenda de verbenas (/eventos)
 src/
   App.jsx              estado principal, vistas y atajos
   components/          barra de pestañas, toolbar, sidebar, lista, artículo, estado
@@ -151,11 +155,12 @@ server/
   lib/http.js          descarga HTTP con timeout y user-agent
   lib/feedProxy.js     proxy /feed/<id> con failover entre espejos
   lib/eventsProxy.js   proxy /eventos de la agenda de verbenas
+  lib/eventsSource.js  descarga de la agenda por HTTP/2 y resolución del reto de acceso
   lib/articleProxy.js  proxy de páginas completas (El Español, El Hacker y Gomera Verde)
   lib/weeklyDigest.js  descarga y extracción del resumen semanal completo
   index.js             servidor Express con proxy /feed/<id>, /eventos y /api/semana
   vitePlugin.js        proxy /feed/<id>, /eventos y /api/semana para Vite
-vercel.json            rewrites /feed/<id>, /eventos y proxies de artículo; función /api/semana
+vercel.json            rewrites /feed/<id>, /eventos y proxies de artículo; funciones /api/semana y /api/eventos
 tests/                 pruebas de utilidades, parseo, saneado, secciones y configuración
 ```
 
@@ -257,6 +262,17 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
   de Node valida con `npm run check` antes de publicar.
 
 ## Cambios importantes
+
+### 2027-01-01
+
+- Corregida la carga de la sección «Verbenas · La Voz de Canarias»: el origen bloquea las
+  peticiones HTTP/1.1 automatizadas y responde con el reto JavaScript de Imunify360. El
+  nuevo módulo `server/lib/eventsSource.js` descarga la agenda por HTTP/2, resuelve el
+  reto en un DOM mínimo, conserva las cookies y reintenta la petición hasta obtener el
+  JSON válido. `eventsProxy.js` lo usa como descarga por defecto.
+- Añadida la función serverless `api/eventos.js` y cambiado el rewrite `/eventos` de
+  `vercel.json` para que apunte a `/api/eventos` en lugar de ir directo al origen. La
+  respuesta sigue siendo la misma ruta same-origin `/eventos` para el navegador.
 
 ### 2026-12-28
 
