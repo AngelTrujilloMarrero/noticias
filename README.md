@@ -10,7 +10,7 @@ La referencia visual del proyecto es [`docs/quiterss.png`](docs/quiterss.png).
 
 ## Funciones
 
-- Trece feeds RSS importados de la instalación de QuiteRSS del autor, con espejos para
+- Doce feeds RSS importados de la instalación de QuiteRSS del autor, con espejos para
   las cuentas de X, que dependen de instancias de Nitter.
 - El navegador descarga y parsea los RSS; las únicas rutas de servidor son el enlace
   web semanal `/api/semana`, que prepara el texto completo para agentes de IA, y el
@@ -192,7 +192,7 @@ en `src/config/feeds.js` y el navegador lo descarga de la URL original sin pasar
 ### Feeds
 
 Las fuentes se definen en `src/config/feeds.js`: Xataka, ADSLZone, Genbeta, eldia.es,
-MuyLinux, BandaAncha, El Español, Diario de Avisos, Gomera Verde, las tres cuentas de X
+MuyLinux, El Español, Diario de Avisos, Gomera Verde, las tres cuentas de X
 (midudev, DotCSV y LLM Master) y El Hacker. Para añadir una fuente hay que incluir una entrada
 con `id`, `name`, `url`, `siteUrl`, `icon` y `color`, colocar su icono en
 `public/feeds/` y añadir el rewrite correspondiente en `vercel.json`. El test
@@ -265,6 +265,9 @@ de medios coincide, y comparte el mismo estado de feeds, lectura y destacados.
 
 ### 2027-01-01
 
+- Eliminada la fuente BandaAncha (`https://bandaancha.eu/articulos.rss`), que ya no
+  funciona: se quitó de `src/config/feeds.js`, de los rewrites de `vercel.json`, de la
+  descripción de `index.html` y su icono `public/feeds/bandaancha.png`. Quedan doce feeds.
 - Corregida la carga de la sección «Verbenas · La Voz de Canarias»: el origen bloquea las
   peticiones HTTP/1.1 automatizadas y responde con el reto JavaScript de Imunify360. El
   nuevo módulo `server/lib/eventsSource.js` descarga la agenda por HTTP/2, resuelve el

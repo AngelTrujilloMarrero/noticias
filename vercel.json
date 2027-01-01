@@ -49,10 +49,6 @@
       "destination": "https://www.muylinux.com/feed/"
     },
     {
-      "source": "/feed/bandaancha",
-      "destination": "https://bandaancha.eu/articulos.rss"
-    },
-    {
       "source": "/feed/elespanol",
       "destination": "https://www.elespanol.com/rss/"
     },

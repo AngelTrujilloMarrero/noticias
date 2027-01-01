@@ -101,14 +101,6 @@ const SOURCES = [
     color: '#2d7d46',
   },
   {
-    id: 'bandaancha',
-    name: 'BandaAncha: Noticias y guías sobre fibra y móvil',
-    url: 'https://bandaancha.eu/articulos.rss',
-    siteUrl: 'https://bandaancha.eu/articulos',
-    icon: 'feeds/bandaancha.png',
-    color: '#e58b2a',
-  },
-  {
     id: 'elespanol',
     name: 'El Español - Home',
     url: 'https://www.elespanol.com/rss/',

@@ -28,6 +28,15 @@ describe('configuración de feeds', () => {
     assert.ok(rewrites.size >= FEEDS.length);
   });
 
+  it('no incluye BandaAncha porque su feed dejó de funcionar', () => {
+    assert.equal(
+      FEEDS.some((feed) => feed.id === 'bandaancha'),
+      false,
+    );
+    const rewrites = new Map(vercel.rewrites.map((rule) => [rule.source, rule.destination]));
+    assert.equal(rewrites.get('/feed/bandaancha'), undefined);
+  });
+
   it('mantiene los rewrites de los espejos sincronizados con los feeds', () => {
     const rewrites = new Map(vercel.rewrites.map((rule) => [rule.source, rule.destination]));
 
